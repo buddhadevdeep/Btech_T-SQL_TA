@@ -1,0 +1,265 @@
+CREATE DATABASE TSQL
+/*==============================================================
+  1. DEPARTMENT
+==============================================================*/
+CREATE TABLE dbo.Department
+(
+    DepartmentID   INT           NOT NULL,
+    DepartmentName VARCHAR(100)  NOT NULL,
+    DepartmentCode VARCHAR(20)   NOT NULL,
+    HeadName       VARCHAR(100)  NULL,
+    ContactNo      VARCHAR(15)   NULL,
+    Email          VARCHAR(100)  NULL,
+    CONSTRAINT PK_Department PRIMARY KEY (DepartmentID),
+    CONSTRAINT UQ_Department_DepartmentName UNIQUE (DepartmentName),
+    CONSTRAINT UQ_Department_DepartmentCode UNIQUE (DepartmentCode),
+    CONSTRAINT UQ_Department_Email UNIQUE (Email)
+);
+
+/*==============================================================
+  2. SUBJECT
+==============================================================*/
+CREATE TABLE dbo.Subject
+(
+    SubjectID       INT           NOT NULL,
+    SubjectName     VARCHAR(100)  NOT NULL,
+    SubjectCode     VARCHAR(20)   NOT NULL,
+    Credit          INT           NOT NULL,
+    ElectiveSubject BIT           NOT NULL
+        CONSTRAINT DF_Subject_ElectiveSubject DEFAULT (0),
+    CONSTRAINT PK_Subject PRIMARY KEY (SubjectID),
+    CONSTRAINT UQ_Subject_SubjectCode UNIQUE (SubjectCode),
+    CONSTRAINT CK_Subject_Credit CHECK (Credit > 0)
+);
+
+/*==============================================================
+  3. STAFF
+  ReportingStaffID is a self-referencing foreign key.
+==============================================================*/
+CREATE TABLE dbo.Staff
+(
+    StaffID         INT            NOT NULL,
+    StaffName       VARCHAR(100)   NOT NULL,
+    StaffCode       VARCHAR(20)    NOT NULL,
+    Email           VARCHAR(100)   NOT NULL,
+    ContactNo       VARCHAR(15)    NOT NULL,
+    Designation     VARCHAR(50)    NOT NULL,
+    Salary          DECIMAL(10,2)  NOT NULL,
+    JoiningDate     DATE           NOT NULL,
+    DepartmentID    INT            NOT NULL,
+    ReportingStaffID INT           NULL,
+    CONSTRAINT PK_Staff PRIMARY KEY (StaffID),
+    CONSTRAINT UQ_Staff_StaffCode UNIQUE (StaffCode),
+    CONSTRAINT UQ_Staff_Email UNIQUE (Email),
+    CONSTRAINT CK_Staff_Salary CHECK (Salary >= 0),
+    CONSTRAINT FK_Staff_Department FOREIGN KEY (DepartmentID)
+        REFERENCES dbo.Department(DepartmentID),
+    CONSTRAINT FK_Staff_ReportingStaff FOREIGN KEY (ReportingStaffID)
+        REFERENCES dbo.Staff(StaffID)
+);
+
+/*==============================================================
+  4. STUDENT
+==============================================================*/
+CREATE TABLE dbo.Student
+(
+    StudentID      INT            NOT NULL,
+    StudentName    VARCHAR(100)   NOT NULL,
+    Birthdate      DATE           NOT NULL,
+    EnrollmentNo   VARCHAR(30)    NOT NULL,
+    Email          VARCHAR(100)   NOT NULL,
+    ContactNo      VARCHAR(15)    NOT NULL,
+    Semester       INT            NOT NULL,
+    Gender         VARCHAR(10)    NULL,
+    Hobbies        VARCHAR(255)   NULL,
+    Address        VARCHAR(255)   NULL,
+    Current_SPI    DECIMAL(4,2)   NULL,
+    Current_CPI    DECIMAL(4,2)   NULL,
+    MentorStaffID  INT            NULL,
+    DepartmentID   INT            NULL,
+    CONSTRAINT PK_Student PRIMARY KEY (StudentID),
+    CONSTRAINT UQ_Student_EnrollmentNo UNIQUE (EnrollmentNo),
+    CONSTRAINT UQ_Student_Email UNIQUE (Email),
+    CONSTRAINT CK_Student_Semester CHECK (Semester >= 1),
+    CONSTRAINT CK_Student_Gender CHECK (Gender IN ('Male', 'Female')),
+    CONSTRAINT CK_Student_Current_SPI CHECK (Current_SPI BETWEEN 0 AND 10),
+    CONSTRAINT CK_Student_Current_CPI CHECK (Current_CPI BETWEEN 0 AND 10),
+    CONSTRAINT FK_Student_MentorStaff FOREIGN KEY (MentorStaffID)
+        REFERENCES dbo.Staff(StaffID),
+    CONSTRAINT FK_Student_Department FOREIGN KEY (DepartmentID)
+        REFERENCES dbo.Department(DepartmentID)
+);
+
+/*==============================================================
+  5. RESULT
+==============================================================*/
+CREATE TABLE dbo.Result
+(
+    ResultID       INT            NOT NULL,
+    StudentID      INT            NOT NULL,
+    ExamDate       DATE           NOT NULL,
+    SubjectID      INT            NOT NULL,
+    Grade          VARCHAR(5)     NULL,
+    Marks          DECIMAL(5,2)   NULL,
+    SubjectPassed  BIT            NOT NULL
+        CONSTRAINT DF_Result_SubjectPassed DEFAULT (0),
+    Attempt        INT            NOT NULL
+        CONSTRAINT DF_Result_Attempt DEFAULT (1),
+    CONSTRAINT PK_Result PRIMARY KEY (ResultID),
+    CONSTRAINT CK_Result_Marks CHECK (Marks >= 0),
+    CONSTRAINT CK_Result_Attempt CHECK (Attempt >= 1),
+    CONSTRAINT FK_Result_Student FOREIGN KEY (StudentID)
+        REFERENCES dbo.Student(StudentID),
+    CONSTRAINT FK_Result_Subject FOREIGN KEY (SubjectID)
+        REFERENCES dbo.Subject(SubjectID)
+);
+
+/*==============================================================
+  INSERT DATA IN FOREIGN-KEY-SAFE ORDER
+==============================================================*/
+
+-- 1. DEPARTMENT DATA
+INSERT INTO dbo.Department
+    (DepartmentID, DepartmentName, DepartmentCode, HeadName, ContactNo, Email)
+VALUES
+(1, 'Computer Engineering',       'CE',  'Dr. Jay Patel',       '9876501001', 'ce@darshan.example'),
+(2, 'Information Technology',      'IT',  'Dr. Neha Shah',       '9876501002', 'it@darshan.example'),
+(3, 'CSE',                         'CSE', 'Dr. Amit Joshi',      '9876501003', 'cse@darshan.example'),
+(4, 'MCA',                         'MCA', 'Dr. Rina Mehta',      '9876501004', 'mca@darshan.example'),
+(5, 'BCA',                         'BCA', 'Dr. Kunal Dave',      '9876501005', 'bca@darshan.example'),
+(6, 'Data Science',                'DS',  'Dr. Pooja Trivedi',   '9876501006', 'ds@darshan.example');
+
+-- 2. SUBJECT DATA
+INSERT INTO dbo.Subject
+    (SubjectID, SubjectName, SubjectCode, Credit, ElectiveSubject)
+VALUES
+(1,  'Database Management Systems', 'DBMS301', 4, 0),
+(2,  'SQL Server Programming',      'SQL302',  4, 0),
+(3,  'Java Programming',            'JAVA303', 3, 0),
+(4,  'Python for Data Science',     'PYDS304', 4, 1),
+(5,  'Data Mining',                 'DM305',   4, 1),
+(6,  'Machine Learning',            'ML306',   5, 1),
+(7,  'Web Development',             'WEB307',  3, 0),
+(8,  'Advanced Data Analytics',     'ADA308',  5, 1),
+(9,  'Operating Systems',           'OS309',   3, 0),
+(10, 'Cloud Computing',             'CC310',   4, 1),
+(11, 'Data Communication',          'DC311',   3, 0),
+(12, 'Software Engineering',        'SE312',   4, 0);
+
+-- 3. STAFF DATA
+
+INSERT INTO dbo.Staff
+    (StaffID, StaffName, StaffCode, Email, ContactNo, Designation,
+     Salary, JoiningDate, DepartmentID, ReportingStaffID)
+VALUES
+(101, 'Jay Patel',       'STF101', 'jay.patel@darshan.example',       '9898000101', 'Professor',                  110000, '2015-06-15', 1, NULL),
+(102, 'Neha Shah',       'STF102', 'neha.shah@darshan.example',       '9898000102', 'Associate Professor',          85000, '2017-07-10', 2, 101),
+(103, 'Amit Joshi',      'STF103', 'amit.joshi@darshan.example',      '9898000103', 'Assistant Professor',          62000, '2020-01-06', 3, 101),
+(104, 'Rina Mehta',      'STF104', 'rina.mehta@darshan.example',      '9898000104', 'Assistant Professor',          58000, '2021-08-02', 4, 101),
+(105, 'Kunal Dave',      'STF105', 'kunal.dave@darshan.example',      '9898000105', 'Lecturer',                     38000, '2023-02-13', 5, 102),
+(106, 'Pooja Trivedi',   'STF106', 'pooja.trivedi@darshan.example',   '9898000106', 'Assistant Professor',          72000, '2019-12-02', 6, 102),
+(107, 'Milan Joshi',     'STF107', 'milan.joshi@darshan.example',     '9898000107', 'Assistant Professor',          48000, '2022-04-18', 1, 103),
+(108, 'Asha Patel',      'STF108', 'asha.patel@darshan.example',      '9898000108', 'Lecturer',                     42000, '2024-01-08', 2, 103),
+(109, 'Nilesh Shah',     'STF109', 'nilesh.shah@darshan.example',     '9898000109', 'Associate Professor',          92000, '2016-09-12', 3, 103),
+(110, 'Kavita Joshi',    'STF110', 'kavita.joshi@darshan.example',    '9898000110', 'Assistant Professor',          54000, '2025-02-03', 4, 104),
+(111, 'Rakesh Mehta',    'STF111', 'rakesh.mehta@darshan.example',    '9898000111', 'Admin Staff',                  28000, '2023-11-20', 5, 105),
+(112, 'Sonal Dave',      'STF112', 'sonal.dave@darshan.example',      '9898000112', 'Team Associate Professor',     65000, '2020-05-25', 6, 106),
+(113, 'Ira Shah',        'STF113', 'ira.shah@darshan.example',        '9898000113', 'Assistant Professor',          51000, '2024-07-01', 1, 103),
+(114, 'Dhara Vyas',      'STF114', 'dhara.vyas@darshan.example',      '9898000114', 'Lecturer',                     35000, '2025-06-16', 2, 108),
+(115, 'Om Prakash',      'STF115', 'om.prakash@darshan.example',      '9898000115', 'Professor',                   125000, '2012-01-09', 3, 109);
+
+-- 4. STUDENT DATA
+
+INSERT INTO dbo.Student
+    (StudentID, StudentName, Birthdate, EnrollmentNo, Email, ContactNo,
+     Semester, Gender, Hobbies, Address, Current_SPI, Current_CPI,
+     MentorStaffID, DepartmentID)
+VALUES
+(101, 'Meet Patel',       '2004-02-14', 'DU2026CE001', 'meet.patel@student.example',       '9876543201', 3, 'Male',   'Cricket',             'Rajkot',    8.75, 8.40, 103, 1),
+(102, 'Aarav Shah',       '2005-07-21', 'DU2026CE002', 'aarav.shah@student.example',       '9876543202', 4, 'Male',   'Reading',             'Jamnagar',  7.80, 7.65, 103, 1),
+(103, 'Sana Joshi',       '2004-11-03', 'DU2026CE003', 'sana.joshi@student.example',       '9876543203', 5, 'Female', 'Music',               'Morbi',     9.20, 8.95, 107, 1),
+(104, 'Aisha Mehta',      '2005-01-18', 'DU2026CE004', 'aisha.mehta@student.example',      '9876543204', 5, 'Female', 'Dance',               'Rajkot',    8.10, 8.20, 107, 1),
+(105, 'Sahil Dave',       '2003-05-09', 'DU2026IT001', 'sahil.dave@student.example',       '9876543205', 2, 'Male',   'Football',            'Ahmedabad', 6.80, 7.10, 102, 2),
+(106, 'Aarohi Trivedi',   '2004-08-27', 'DU2026IT002', 'aarohi.trivedi@student.example',   '9876543206', 6, 'Female', 'Painting',            'Jamnagar',  9.10, 9.00, 108, 2),
+(107, 'Smit Patel',       '2005-03-12', 'DU2026IT003', 'smit.patel@student.example',       '9876543207', 4, 'Male',   'Cricket',             'Morbi',     7.25, 7.50, 108, 2),
+(108, 'Siya Shah',        '2004-12-30', 'DU2026IT004', 'siya.shah@student.example',        '9876543208', 5, 'Female', 'Reading and Music',   'Vapi',      8.60, 8.45, 114, 2),
+(109, 'Aman Joshi',       '2003-09-16', 'DU2026CSE001','aman.joshi@student.example',       '9876543209', 3, 'Male',   'Photography',        'Surat',     8.00, 7.90, 109, 3),
+(110, 'Sara Patel',       '2005-06-05', 'DU2026CSE002','sara.patel@student.example',       '9876543210', 4, 'Female', 'Singing',             'Rajkot',    9.50, 9.30, 109, 3),
+(111, 'Sahil Shah',       '2004-04-22', 'DU2026CSE003','sahil.shah@student.example',       '9876543211', 6, 'Male',   'Chess',               'Jamnagar',  7.60, 8.00, 115, 3),
+(112, 'Aanya Dave',       '2005-10-11', 'DU2026CSE004','aanya.dave@student.example',       '9876543212', 5, 'Female', 'Dancing',             'Morbi',     8.30, 8.10, 115, 3),
+(113, 'Sana Mehta',       '2004-01-29', 'DU2026MCA001', 'sana.mehta@student.example',      '9876543213', 2, 'Female', 'Reading',             'Ahmedabad', 7.40, 7.20, 104, 4),
+(114, 'Amit Vyas',        '2003-07-07', 'DU2026MCA002', 'amit.vyas@student.example',       '9876543214', 4, 'Male',   'Cricket',             'Rajkot',    8.90, 8.70, 104, 4),
+(115, 'Sonal Shah',       '2005-02-19', 'DU2026MCA003', 'sonal.shah@student.example',      '9876543215', 6, 'Female', 'Music',               'Surat',     6.50, 7.00, 110, 4),
+(116, 'Aarav Dave',       '2004-09-24', 'DU2026BCA001', 'aarav.dave@student.example',      '9876543216', 3, 'Male',   'Football',            'Vapi',      5.80, 6.20, 105, 5),
+(117, 'Sia Patel',        '2005-12-13', 'DU2026BCA002', 'sia.patel@student.example',       '9876543217', 5, 'Female', 'Painting',            'Morbi',     8.20, 8.00, 105, 5),
+(118, 'Aarav Joshi',      '2004-06-17', 'DU2026BCA003', 'aarav.joshi@student.example',     '9876543218', 4, 'Male',   'Cricket',             'Rajkot',    7.10, 7.40, 111, 5),
+(119, 'Sana Trivedi',     '2005-04-08', 'DU2026BCA004', 'sana.trivedi@student.example',    '9876543219', 2, 'Female', 'Reading',             'Jamnagar',  9.00, 8.80, 111, 5),
+(120, 'Aarav Parmar',     '2003-08-15', 'DU2026DS001',  'aarav.parmar@student.example',    '9876543220', 5, 'Male',   'Coding',              'Ahmedabad', 8.40, 8.10, 106, 6),
+(121, 'Sia Joshi',        '2004-03-26', 'DU2026DS002',  'sia.joshi@student.example',       '9876543221', 6, 'Female', 'Music',               'Rajkot',    9.30, 9.10, 106, 6),
+(122, 'Aman Dave',        '2005-11-20', 'DU2026DS003',  'aman.dave@student.example',       '9876543222', 3, 'Male',   'Gaming',              'Morbi',     6.90, 7.30, 112, 6),
+(123, 'Sonal Patel',      '2004-05-31', 'DU2026DS004',  'sonal.patel@student.example',     '9876543223', 4, 'Female', 'Reading',             'Jamnagar',  7.90, 8.20, 112, 6),
+(124, 'Aarav Shah',       '2010-02-10', 'DU2026CE005',  'aarav.shah2@student.example',     '9876543224', 4, 'Male',   NULL,                  'Rajkot',    6.20, 6.50, 103, 1),
+(125, 'Sia Mehta',        '2011-07-19', 'DU2026IT005',  'sia.mehta@student.example',       '9876543225', 5, 'Female', NULL,                  'Vapi',      8.00, 7.80, NULL, 2);
+GO
+
+-- 5. RESULT DATA
+
+INSERT INTO dbo.Result
+    (ResultID, StudentID, ExamDate, SubjectID, Grade, Marks, SubjectPassed, Attempt)
+VALUES
+(1,  101, '2025-03-15', 1,  'A',  82, 1, 1),
+(2,  101, '2025-03-18', 2,  'B',  74, 1, 1),
+(3,  101, '2026-03-12', 4,  'A',  88, 1, 1),
+(4,  102, '2025-03-15', 1,  'B',  68, 1, 1),
+(5,  102, '2025-03-18', 2,  'C',  55, 1, 1),
+(6,  102, '2026-03-12', 5,  'B',  79, 1, 1),
+(7,  103, '2025-03-15', 1,  'A',  91, 1, 1),
+(8,  103, '2025-03-18', 3,  'A',  86, 1, 1),
+(9,  103, '2026-03-12', 6,  'A',  94, 1, 1),
+(10, 104, '2025-03-15', 1,  'B',  76, 1, 1),
+(11, 104, '2025-03-18', 2,  'C',  48, 1, 1),
+(12, 104, '2026-03-12', 4,  'B',  81, 1, 1),
+(13, 105, '2025-03-15', 1,  'D',  32, 0, 1),
+(14, 105, '2025-08-15', 1,  'C',  51, 1, 2),
+(15, 105, '2025-03-18', 7,  'C',  59, 1, 1),
+(16, 106, '2025-03-15', 1,  'A',  89, 1, 1),
+(17, 106, '2025-03-18', 2,  'A',  92, 1, 1),
+(18, 106, '2026-03-12', 6,  'A',  96, 1, 1),
+(19, 107, '2025-03-15', 1,  'C',  61, 1, 1),
+(20, 107, '2025-03-18', 3,  'B',  73, 1, 1),
+(21, 108, '2025-03-15', 1,  'A',  85, 1, 1),
+(22, 108, '2025-03-18', 4,  'A',  90, 1, 1),
+(23, 109, '2025-03-15', 1,  'B',  78, 1, 1),
+(24, 109, '2025-03-18', 2,  'B',  75, 1, 1),
+(25, 110, '2025-03-15', 1,  'A',  96, 1, 1),
+(26, 110, '2025-03-18', 3,  'A',  93, 1, 1),
+(27, 110, '2026-03-12', 8,  'A',  97, 1, 1),
+(28, 111, '2025-03-15', 1,  'C',  64, 1, 1),
+(29, 111, '2025-03-18', 2,  'B',  72, 1, 1),
+(30, 112, '2025-03-15', 1,  'B',  80, 1, 1),
+(31, 112, '2025-03-18', 5,  'A',  87, 1, 1),
+(32, 113, '2025-03-15', 1,  'C',  58, 1, 1),
+(33, 113, '2025-03-18', 7,  'B',  71, 1, 1),
+(34, 114, '2025-03-15', 1,  'A',  90, 1, 1),
+(35, 114, '2025-03-18', 2,  'A',  88, 1, 1),
+(36, 115, '2025-03-15', 1,  'D',  34, 0, 1),
+(37, 115, '2025-03-18', 3,  'C',  52, 1, 1),
+(38, 116, '2025-03-15', 1,  'F',  24, 0, 1),
+(39, 116, '2025-03-18', 7,  'D',  38, 0, 1),
+(40, 117, '2025-03-15', 1,  'B',  77, 1, 1),
+(41, 117, '2025-03-18', 5,  'A',  89, 1, 1),
+(42, 118, '2025-03-15', 1,  'C',  66, 1, 1),
+(43, 118, '2025-03-18', 2,  'B',  74, 1, 1),
+(44, 119, '2025-03-15', 1,  'A',  92, 1, 1),
+(45, 119, '2025-03-18', 4,  'A',  95, 1, 1),
+(46, 120, '2025-03-15', 1,  'B',  81, 1, 1),
+(47, 120, '2025-03-18', 6,  'A',  90, 1, 1),
+(48, 121, '2025-03-15', 1,  'A',  94, 1, 1),
+(49, 121, '2025-03-18', 8,  'A',  96, 1, 1),
+(50, 122, '2025-03-15', 1,  'D',  39, 0, 1),
+(51, 122, '2025-03-18', 2,  'C',  57, 1, 1),
+(52, 123, '2025-03-15', 1,  'B',  73, 1, 1),
+(53, 123, '2025-03-18', 5,  'B',  78, 1, 1),
+(54, 124, '2026-03-12', 1,  'C',  62, 1, 1),
+(55, 125, '2026-03-12', 4,  'A',  84, 1, 1);
+
