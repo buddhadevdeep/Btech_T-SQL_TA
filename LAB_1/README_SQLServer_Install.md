@@ -3,7 +3,7 @@
 This guide shows **exactly 20 steps** to install **SQL Server Express**, **SQL Server Management Studio (SSMS)**, and connect to your local SQL Server instance on Windows.
 
 installation_demo_link:
-https://www.youtube.com/watch?v=P017BknVFVw
+[https://www.youtube.com/watch?v=P017BknVFVw](https://youtu.be/Vfq46Xhlgsc?si=XfMHlNolPCbzh4PT)
 ---
 
 ## 🧩 Step-by-step Installation
